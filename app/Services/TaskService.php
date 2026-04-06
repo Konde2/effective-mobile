@@ -47,6 +47,7 @@ class TaskService
     public function updateTask(Task $task, array $data): Task
     {
         $this->taskRepository->update($task, $data);
+        $this->cache->forget(self::CACHE_KEY);
 
         return $task->fresh();
     }
