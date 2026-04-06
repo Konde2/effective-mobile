@@ -5,16 +5,24 @@ namespace App\Services;
 use App\Models\Task;
 use Illuminate\Database\Eloquent\Collection;
 use App\Repositories\Contracts\TaskRepositoryInterface;
+use Illuminate\Contracts\Cache\Repository as Cache;
 
 class TaskService
 {
+    private const CACHE_KEY = 'tasks.all';
+    private const CACHE_TTL = 60; // секунд
     public function __construct(
-        private TaskRepositoryInterface $taskRepository
+        private TaskRepositoryInterface $taskRepository,
+        private Cache $cache
     ) {}
 
     public function getAllTasks(): Collection
     {
-        return $this->taskRepository->all();
+        return $this->cache->remember(
+            self::CACHE_KEY,
+            self::CACHE_TTL,
+            fn() => $this->taskRepository->all()
+        );
     }
 
     public function getTaskById(int $id): Task
@@ -30,7 +38,10 @@ class TaskService
 
     public function createTask(array $data): Task
     {
-        return $this->taskRepository->create($data);
+        $task = $this->taskRepository->create($data);
+        $this->cache->forget(self::CACHE_KEY);
+
+        return $task;
     }
 
     public function updateTask(Task $task, array $data): Task
@@ -42,6 +53,9 @@ class TaskService
 
     public function deleteTask(Task $task): bool
     {
-        return $this->taskRepository->delete($task);
+        $result = $this->taskRepository->delete($task);
+        $this->cache->forget(self::CACHE_KEY);
+
+        return $result;
     }
 }
