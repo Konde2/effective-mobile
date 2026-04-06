@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Task;
 use Illuminate\Database\Eloquent\Collection;
 use App\Repositories\Contracts\TaskRepositoryInterface;
-use Illuminate\Validation\ValidationException;
 
 class TaskService
 {
@@ -29,32 +28,14 @@ class TaskService
         return $task;
     }
 
-    /**
-     * @throws ValidationException
-     */
     public function createTask(array $data): Task
     {
-        $validated = validator($data, [
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'required|in:pending,in_progress,completed',
-        ])->validate();
-
-        return $this->taskRepository->create($validated);
+        return $this->taskRepository->create($data);
     }
 
-    /**
-     * @throws ValidationException
-     */
     public function updateTask(Task $task, array $data): Task
     {
-        $validated = validator($data, [
-            'title' => 'sometimes|required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'sometimes|required|in:pending,in_progress,completed',
-        ])->validate();
-
-        $this->taskRepository->update($task, $validated);
+        $this->taskRepository->update($task, $data);
 
         return $task->fresh();
     }

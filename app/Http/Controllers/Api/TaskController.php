@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Task;
 use App\Services\TaskService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreTaskRequest;
+use App\Http\Requests\UpdateTaskRequest;
 
 class TaskController extends Controller
 {
@@ -26,9 +27,9 @@ class TaskController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): JsonResponse
+    public function store(StoreTaskRequest $request): JsonResponse
     {
-        $task = $this->taskService->createTask($request->all());
+        $task = $this->taskService->createTask($request->validated());
         return response()->json($task, 201);
     }
 
@@ -44,10 +45,10 @@ class TaskController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id): JsonResponse
+    public function update(UpdateTaskRequest $request, string $id): JsonResponse
     {
         $task = $this->taskService->getTaskById((int) $id);
-        $updatedTask = $this->taskService->updateTask($task, $request->all());
+        $updatedTask = $this->taskService->updateTask($task, $request->validated());
         return response()->json($updatedTask);
     }
 
