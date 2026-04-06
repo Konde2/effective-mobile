@@ -4,17 +4,22 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Services\TaskService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
+    public function __construct(
+        private TaskService $taskService
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
     public function index(): JsonResponse
     {
-        $tasks = Task::all();
+        $tasks = $this->taskService->getAllTasks();
         return response()->json($tasks);
     }
 
@@ -23,14 +28,7 @@ class TaskController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'required|in:pending,in_progress,completed',
-        ]);
-
-        $task = Task::create($validated);
-
+        $task = $this->taskService->createTask($request->all());
         return response()->json($task, 201);
     }
 
@@ -39,7 +37,7 @@ class TaskController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $task = Task::findOrFail($id);
+        $task = $this->taskService->getTaskById((int) $id);
         return response()->json($task);
     }
 
@@ -48,17 +46,9 @@ class TaskController extends Controller
      */
     public function update(Request $request, string $id): JsonResponse
     {
-        $task = Task::findOrFail($id);
-
-        $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'sometimes|required|in:pending,in_progress,completed',
-        ]);
-
-        $task->update($validated);
-
-        return response()->json($task);
+        $task = $this->taskService->getTaskById((int) $id);
+        $updatedTask = $this->taskService->updateTask($task, $request->all());
+        return response()->json($updatedTask);
     }
 
     /**
@@ -66,9 +56,8 @@ class TaskController extends Controller
      */
     public function destroy(string $id): JsonResponse
     {
-        $task = Task::findOrFail($id);
-        $task->delete();
-
+        $task = $this->taskService->getTaskById((int) $id);
+        $this->taskService->deleteTask($task);
         return response()->json(null, 204);
     }
 }
